@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concessionária Teste</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #000 0%, #4a5a68 100%);
+    background-attachment: fixed;
+    color: #fff;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  h1 { text-align: center; margin: 20px 0 6px; letter-spacing: 3px; }
+  .sub { text-align: center; color: #bbb; margin-bottom: 20px; }
+  #busca {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: 2px solid #fff;
+    background: rgba(0,0,0,0.4);
+    color: #fff;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filtros button {
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid #fff;
+    background: transparent;
+    color: #fff;
+    font-size: 14px;
+  }
+  .filtros button.ativo { background: #fff; color: #000; }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card {
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 16px;
+    padding: 8px;
+    background: rgba(0,0,0,0.35);
+  }
+  .card img { width: 100%; border-radius: 12px; display: block; }
+  .card h3 { font-size: 14px; margin: 8px 0 4px; }
+  .card p { font-size: 12px; color: #ccc; }
+  .card button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid #fff;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+  #ficha { display: none; }
+  #ficha img { width: 100%; border-radius: 16px; margin: 12px 0; }
+  #ficha .preco { font-size: 28px; margin: 10px 0; }
+  .voltar {
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 1px solid #fff;
+    background: transparent;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  .zap {
+    display: block;
+    text-align: center;
+    background: #3fae4c;
+    color: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    text-decoration: none;
+    margin-top: 14px;
+    font-weight: bold;
+  }
+  .vazio { text-align: center; color: #bbb; margin-top: 30px; }
+</style>
+</head>
+<body>
+
+<div id="lista">
+  <h1>COX</h1>
+  <p class="sub">Estoque completo</p>
+  <input id="busca" type="text" placeholder="Buscar carro ou marca...">
+  <div class="filtros" id="filtros"></div>
+  <div class="grade" id="grade"></div>
+  <p class="vazio" id="vazio" style="display:none">Nenhum carro encontrado.</p>
+</div>
+
+<div id="ficha">
+  <button class="voltar" onclick="voltar()">← Voltar</button>
+  <h2 id="f-nome"></h2>
+  <img id="f-foto" src="" alt="">
+  <p class="preco" id="f-preco"></p>
+  <p id="f-info"></p>
+  <a class="zap" id="f-zap" href="#" target="_blank">Entrar em contato pelo WhatsApp</a>
+</div>
+
+<script>
+  // ===== DADOS (depois isso vem da Google Planilha) =====
+  var WHATSAPP = "5588999999999"; // troque pelo número da loja, com 55 + DDD
+
+  var carros = [
+    { nome: "Volkswagen Polo 1.6 MSI", marca: "Volkswagen", ano: 2018, cambio: "automático", potencia: "108cv", preco: "R$ 62.000", foto: "https://picsum.photos/seed/polo/600/400" },
+    { nome: "Toyota Corolla 2.0 XEI", marca: "Toyota", ano: 2021, cambio: "automático", potencia: "177cv", preco: "R$ 128.000", foto: "https://picsum.photos/seed/corolla/600/400" },
+    { nome: "Chevrolet Onix 1.0 Turbo", marca: "Chevrolet", ano: 2023, cambio: "manual", potencia: "116cv", preco: "R$ 85.000", foto: "https://picsum.photos/seed/onix/600/400" }
+  ];
+
+  var marcaAtiva = "Todas";
+
+  function montarFiltros() {
+    var marcas = ["Todas"];
+    carros.forEach(function(c) { if (marcas.indexOf(c.marca) === -1) marcas.push(c.marca); });
+    var box = document.getElementById("filtros");
+    box.innerHTML = "";
+    marcas.forEach(function(m) {
+      var b = document.createElement("button");
+      b.textContent = m;
+      if (m === marcaAtiva) b.className = "ativo";
+      b.onclick = function() { marcaAtiva = m; montarFiltros(); mostrar(); };
+      box.appendChild(b);
+    });
+  }
+
+  function mostrar() {
+    var termo = document.getElementById("busca").value.toLowerCase();
+    var grade = document.getElementById("grade");
+    grade.innerHTML = "";
+    var achou = 0;
+    carros.forEach(function(c, i) {
+      var texto = (c.nome + " " + c.marca + " " + c.ano).toLowerCase();
+      if (texto.indexOf(termo) === -1) return;
+      if (marcaAtiva !== "Todas" && c.marca !== marcaAtiva) return;
+      achou++;
+      var d = document.createElement("div");
+      d.className = "card";
+      d.innerHTML = '<img src="' + c.foto + '"><h3>' + c.nome + '</h3><p>Ano: ' + c.ano + ' · ' + c.cambio + '</p><button onclick="abrir(' + i + ')">Ver detalhes</button>';
+      grade.appendChild(d);
+    });
+    document.getElementById("vazio").style.display = achou ? "none" : "block";
+  }
+
+  function abrir(i) {
+    var c = carros[i];
+    document.getElementById("f-nome").textContent = c.nome;
+    document.getElementById("f-foto").src = c.foto;
+    document.getElementById("f-preco").textContent = c.preco;
+    document.getElementById("f-info").textContent = "Ano: " + c.ano + " | Câmbio: " + c.cambio + " | Potência: " + c.potencia;
+    document.getElementById("f-zap").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Olá! Tenho interesse no " + c.nome);
+    document.getElementById("lista").style.display = "none";
+    document.getElementById("ficha").style.display = "block";
+    window.scrollTo(0, 0);
+  }
+
+  function voltar() {
+    document.getElementById("ficha").style.display = "none";
+    document.getElementById("lista").style.display = "block";
+  }
+
+  document.getElementById("busca").addEventListener("input", mostrar);
+  montarFiltros();
+  mostrar();
+</script>
+
+</body>
+</html>
